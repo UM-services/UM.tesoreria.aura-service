@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.2] - 2026-12-13
+
+### deps
+- Spring Boot parent: 4.1.2 → 4.2.0
+- Spring Cloud: 2025.1.4 → 2026.0.0
+- springdoc-openapi-starter-webmvc-ui: 3.1.1 → 3.3.0
+- jacoco-maven-plugin: 0.8.15 → 0.8.16
+
+### changed
+- Se eliminó `JacksonConfiguration`: ya no se define un `ObjectMapper` propio. El servicio usa el mapper auto-configurado por Spring Boot 4.2 (Jackson 3, `tools.jackson.databind`), y cualquier ajuste de serialización se hace ahora con propiedades `spring.jackson.*` en lugar de un `@Bean`
+- `AuraCheckoutAdapter` y `AuraCobranzasAdapter`: el `ObjectMapper` inyectado pasa a `tools.jackson.databind.ObjectMapper` (Jackson 3). Las anotaciones de los DTOs siguen siendo `com.fasterxml.jackson.annotation.*`, que es el paquete de anotaciones de Jackson 3
+- Importante para nuevo código: los tipos de Jackson 2 (`com.fasterxml.jackson.databind.*`) ya no son los que usa la autoconfiguración; las importaciones de databind deben ser `tools.jackson.databind.*`
+
+### docs
+- README, `docs/system-context.mmd` y `generate-docs.yml` sincronizados con la versión 0.2.2 y Spring Boot 4.2.0
+
 ## [0.2.1] - 2026-10-28
 
 ### fix
