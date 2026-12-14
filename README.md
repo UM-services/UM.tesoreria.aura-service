@@ -1,17 +1,21 @@
 # UM.tesoreria.aura-service
 
 ![Java](https://img.shields.io/badge/Java-25-orange)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-green)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-green)
+![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-green)
 ![Maven](https://img.shields.io/badge/Maven-build-blue)
 ![Docker](https://img.shields.io/badge/Docker-multi--stage-blue)
 ![Kafka](https://img.shields.io/badge/Kafka-producer-black)
+![OpenFeign](https://img.shields.io/badge/OpenFeign-HTTP%20client-brightgreen)
 ![Consul](https://img.shields.io/badge/Consul-service%20discovery-pink)
+![Caffeine](https://img.shields.io/badge/Caffeine-cache-orange)
+![Swagger UI](https://img.shields.io/badge/Swagger%20UI-openapi-85EA2D)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI/CD-blueviolet)
 ![SonarCloud](https://img.shields.io/badge/SonarCloud-quality%20gate-yellow)
 
-**Versión:** 0.2.1
+**Versión:** 0.2.2
 
-Servicio Spring Boot 4.1.2 (Java 25) del módulo Aura de Tesoreria UM.
+Servicio Spring Boot 4.2.0 (Java 25) del módulo Aura de Tesoreria UM.
 
 ## Características
 
@@ -24,6 +28,7 @@ Servicio Spring Boot 4.1.2 (Java 25) del módulo Aura de Tesoreria UM.
 - Swagger UI protegido con HTTP Basic
 - Actuator (health, scheduledtasks, env)
 - Cache Caffeine
+- Serialización JSON con la auto-configuración de Jackson 3 de Spring Boot 4.2; el servicio no define un `ObjectMapper` propio
 - Imagen Docker multi-stage (JRE 25 Alpine)
 
 ## Endpoints

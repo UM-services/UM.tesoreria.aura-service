@@ -152,8 +152,8 @@ jobs:
           <body>
               <h1>📚 UM.tesoreria.aura-service</h1>
               <div class="card">
-                  <p><strong>Versión:</strong> 0.2.1</p>
-                  <p><strong>Descripción:</strong> Servicio Spring Boot 4.1.2 (Java 25) del módulo Aura de Tesoreria UM.</p>
+                  <p><strong>Versión:</strong> 0.2.2</p>
+                  <p><strong>Descripción:</strong> Servicio Spring Boot 4.2.0 (Java 25) del módulo Aura de Tesoreria UM.</p>
               </div>
 
               <div class="links">
