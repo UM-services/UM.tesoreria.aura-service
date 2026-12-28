@@ -22,7 +22,7 @@ flowchart TD
 
     subgraph CI_CD["CI/CD"]
         GH_ACTIONS["GitHub Actions<br/>Build + SonarCloud + Docker"]
-        DOCKER["Docker Registry<br/>Imagen multi-stage JRE 25 Alpine"]
+        DOCKER["Docker Registry<br/>Imagen runtime-only JRE 25 Alpine"]
     end
 
     CLIENT -->|"POST /api/tesoreria/aura/checkout/generate"| AURA_SVC
