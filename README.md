@@ -4,7 +4,7 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-green)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-green)
 ![Maven](https://img.shields.io/badge/Maven-build-blue)
-![Docker](https://img.shields.io/badge/Docker-multi--stage-blue)
+![Docker](https://img.shields.io/badge/Docker-runtime--only-blue)
 ![Kafka](https://img.shields.io/badge/Kafka-producer-black)
 ![OpenFeign](https://img.shields.io/badge/OpenFeign-HTTP%20client-brightgreen)
 ![Consul](https://img.shields.io/badge/Consul-service%20discovery-pink)
@@ -13,7 +13,7 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI/CD-blueviolet)
 ![SonarCloud](https://img.shields.io/badge/SonarCloud-quality%20gate-yellow)
 
-**Versión:** 0.2.2
+**Versión:** 0.2.3
 
 Servicio Spring Boot 4.2.0 (Java 25) del módulo Aura de Tesoreria UM.
 
@@ -29,7 +29,7 @@ Servicio Spring Boot 4.2.0 (Java 25) del módulo Aura de Tesoreria UM.
 - Actuator (health, scheduledtasks, env)
 - Cache Caffeine
 - Serialización JSON con la auto-configuración de Jackson 3 de Spring Boot 4.2; el servicio no define un `ObjectMapper` propio
-- Imagen Docker multi-stage (JRE 25 Alpine)
+- Imagen Docker runtime-only (JRE 25 Alpine); el JAR se compila fuera de Docker y se copia desde `target/`
 
 ## Endpoints
 
@@ -87,7 +87,7 @@ Variables de entorno principales:
 
 | Workflow | Trigger | Descripción |
 |----------|---------|-------------|
-| `maven.yml` | push/PR a `main` | Build + SonarCloud + imagen Docker |
-| `deploy-develop.yml` | push/PR a `develop` | Deploy a entorno develop |
-| `deploy-staging.yml` | push/PR a `staging` | Deploy a entornos `staging` y `staging-new` (matriz) |
+| `maven.yml` | push/PR a `main` | Build + SonarCloud + publicación del JAR como artefacto + imagen Docker |
+| `deploy-develop.yml` | push/PR a `develop` | Deploy a entorno develop (JAR como artefacto + imagen Docker) |
+| `deploy-staging.yml` | push/PR a `staging` | Deploy a entornos `staging` y `staging-new` (matriz; JAR como artefacto + imagen Docker) |
 | `generate-docs.yml` | PRs + push a `main` | Documentación + GitHub Pages |
