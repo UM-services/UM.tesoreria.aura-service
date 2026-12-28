@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.3] - 2026-12-28
+
+### ci
+- `Dockerfile`: la imagen pasa a ser runtime-only (`eclipse-temurin:25-jre-alpine`); el JAR se compila una sola vez fuera de Docker (`mvn -B verify` en CI o `mvn -DskipTests package` en local) y se copia desde `target/um.tesoreria.aura-service.jar`
+- `.dockerignore`: contexto mínimo para la imagen runtime (excluye fuentes, `.git`, `target/*` salvo el JAR y archivos de entorno)
+- `maven.yml`, `deploy-develop.yml`, `deploy-staging.yml`: el job de verificación publica el JAR como artefacto (`actions/upload-artifact@v7`) y el job `build-image` lo descarga (`actions/download-artifact@v8`) antes de construir la imagen; en `maven.yml`, `build-image` ahora depende de `build-and-analyze`
+- `generate-docs.yml`: `actions/upload-pages-artifact` actualizado de `v3` a `v5`
+
+### docs
+- README, `docs/system-context.mmd` y `generate-docs.yml` sincronizados con la versión 0.2.3; se actualiza la descripción de la imagen Docker a runtime-only
+
 ## [0.2.2] - 2026-12-13
 
 ### deps
