@@ -12,8 +12,9 @@
 ![Swagger UI](https://img.shields.io/badge/Swagger%20UI-openapi-85EA2D)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI/CD-blueviolet)
 ![SonarCloud](https://img.shields.io/badge/SonarCloud-quality%20gate-yellow)
+![Spring Security](https://img.shields.io/badge/Spring%20Security-JWT-6DB33F?logo=springsecurity&logoColor=white)
 
-**Versión:** 0.2.3
+**Versión:** 0.3.0
 
 Servicio Spring Boot 4.2.0 (Java 25) del módulo Aura de Tesoreria UM.
 
@@ -25,19 +26,29 @@ Servicio Spring Boot 4.2.0 (Java 25) del módulo Aura de Tesoreria UM.
 - Polling programado de cobranzas de Aura y publicación de eventos de pago a Kafka (módulo **cobranza**)
 - Productor Kafka (`AuraPaymentProcessedEvent`, topic `aura-payments-topic`)
 - Creación automática del topic `aura-payments-topic` al arrancar (`KafkaTopicsConfiguration`, vía `NewTopic`/`KafkaAdmin`), con particiones y replication factor configurables
-- Swagger UI protegido con HTTP Basic
-- Actuator (health, scheduledtasks, env)
+- Seguridad con JWT Bearer (JWKS, issuer y audiencia de tesoreria-core) y autorización por permisos efectivos (`@RequierePermiso`)
+- Propagación de `Authorization` en OpenFeign; sin request HTTP (schedulers) emite JWT de servicio con client credentials
+- Swagger UI deshabilitado por defecto (`APP_SWAGGER_ENABLED=true` para habilitarlo); ya no usa HTTP Basic
+- Actuator (health con probes, info; `show-details: never`)
 - Cache Caffeine
 - Serialización JSON con la auto-configuración de Jackson 3 de Spring Boot 4.2; el servicio no define un `ObjectMapper` propio
 - Imagen Docker runtime-only (JRE 25 Alpine); el JAR se compila fuera de Docker y se copia desde `target/`
 
 ## Endpoints
 
-| Método | Ruta | Descripción |
-|--------|------|-------------|
-| GET | `/api/tesoreria/aura/hello/` | Hello World |
-| POST | `/api/tesoreria/aura/checkout/generate` | Generar checkout link individual |
-| POST | `/api/tesoreria/aura/checkout/generate-bulk` | Generar checkout links masivamente |
+Todos los endpoints requieren `Authorization: Bearer <JWT>`; solo `/actuator/health`, `/actuator/health/**` y `/error` son públicos.
+
+| Método | Ruta | Descripción | Permiso |
+|--------|------|-------------|---------|
+| GET | `/api/tesoreria/aura/hello/` | Hello World | JWT válido |
+| POST | `/api/tesoreria/aura/checkout/generate` | Generar checkout link individual | `aura.checkout.generar` |
+| POST | `/api/tesoreria/aura/checkout/generate-bulk` | Generar checkout links masivamente | `aura.checkout.generar` |
+
+### Seguridad
+
+- `JwtAuthenticationFilter` valida el JWT contra el JWKS de tesoreria-core (`app.security.jwk-set-uri`), emisor (`app.security.issuer`) y audiencia (`app.security.audiences`), y carga `roles`/`authorities` del token. Se puede deshabilitar con `app.security.enabled=false`.
+- `PermisoInterceptor` evalúa `@RequierePermiso` más el permiso efectivo del usuario en tesoreria-core (`GET /permisoEfectivo/usuario/{userId}`, cache de 60 s). Los tokens con `ROLE_SERVICE` están permitidos por defecto (`permitirServicio=true`).
+- `FeignAuthorizationConfig` reenvía el `Authorization` del request HTTP entrante; fuera de un request (schedulers/jobs) usa `ServiceTokenClient` para obtener un JWT de servicio (`POST /auth/service-token`, cache por audiencia).
 
 ## Arquitectura
 
@@ -64,6 +75,7 @@ Los diagramas Mermaid se encuentran en [`docs/`](docs/) y son validados automát
 | Secuencia de Cobranzas | [`cobranza-sequence.mmd`](docs/cobranza-sequence.mmd) | Flujo de polling de cobranzas y publicación Kafka |
 | Diagrama de Clases | [`class-diagram.mmd`](docs/class-diagram.mmd) | Modelos, puertos, adaptadores y DTOs |
 | Contexto del Sistema | [`system-context.mmd`](docs/system-context.mmd) | Servicio Aura y sistemas externos |
+| Seguridad JWT y Permisos | [`security-flow.mmd`](docs/security-flow.mmd) | Autenticación JWT, evaluación de permisos y token de servicio Feign |
 
 ## Configuración
 
@@ -74,8 +86,15 @@ Variables de entorno principales:
 | Variable | Default | Descripción |
 |----------|---------|-------------|
 | `APP_PORT` | `8098` | Puerto del servicio |
-| `APP_SWAGGER_USERNAME` | `tesoreria` | Usuario Swagger UI |
-| `APP_SWAGGER_PASSWORD` | `tesoreria` | Contraseña Swagger UI |
+| `APP_LOGGING` | `info` | Nivel de logging (`um.tesoreria.aura`, `web`, `springframework.cloud.config`) |
+| `APP_SWAGGER_ENABLED` | `false` | Habilita `/v3/api-docs` y Swagger UI |
+| `APP_SWAGGER_USERNAME` / `APP_SWAGGER_PASSWORD` | vacío | **Sin uso**: Swagger ya no usa HTTP Basic |
+| `APP_SECURITY_ENABLED` (`app.security.enabled`) | `true` | Activa la cadena JWT y de permisos |
+| `APP_SECURITY_JWK_SET_URI` (`app.security.jwk-set-uri`) | `http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks` | JWKS para validar JWT |
+| `APP_SECURITY_ISSUER` (`app.security.issuer`) | `tesoreria-core` | Emisor esperado |
+| `APP_SECURITY_AUDIENCES` (`app.security.audiences`) | `tesoreria,tesoreria-aura-service` | Audiencias aceptadas (separadas por coma) |
+| `APP_CORE_BASE_URL` (`app.core.base-url`) | `http://tesoreria-core-service:8092/api/tesoreria/core` | Base de tesoreria-core para permisos y token de servicio |
+| `APP_SERVICE_CLIENT_ID` / `APP_SERVICE_CLIENT_SECRET` | vacío | Credenciales client credentials para JWT de servicio |
 | `APP_AURA_SCHEDULER_CRON` | `0 */15 * * * *` | Cron polling cobranzas online (día en curso) |
 | `APP_AURA_SCHEDULER_CRON_NIGHTLY` | `0 0 2 * * *` | Cron polling cobranzas batch (día anterior) |
 | `APP_AURA_KAFKA_TOPIC` | `aura-payments-topic` | Topic Kafka de eventos de pago |

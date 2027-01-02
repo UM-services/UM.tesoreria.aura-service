@@ -130,6 +130,7 @@ jobs:
           <html lang="es">
           <head>
               <meta charset="UTF-8">
+              <link rel="icon" href="data:,">
               <meta name="viewport" content="width=device-width, initial-scale=1.0">
               <title>UM.tesoreria.aura-service - Documentación</title>
               <style>
@@ -152,7 +153,7 @@ jobs:
           <body>
               <h1>📚 UM.tesoreria.aura-service</h1>
               <div class="card">
-                  <p><strong>Versión:</strong> 0.2.3</p>
+                  <p><strong>Versión:</strong> 0.3.0</p>
                   <p><strong>Descripción:</strong> Servicio Spring Boot 4.2.0 (Java 25) del módulo Aura de Tesoreria UM.</p>
               </div>
 
@@ -199,7 +200,15 @@ jobs:
               </div>
 
               <div class="card">
+                  <h2>🔐 Seguridad JWT y Permisos</h2>
+                  <div class="diagram">
+                      <img src="security-flow.svg" alt="Seguridad JWT y Permisos">
+                  </div>
+              </div>
+
+              <div class="card">
                   <h2>📡 Endpoints</h2>
+                  <p>Todos los endpoints requieren <code>Authorization: Bearer &lt;JWT&gt;</code>; solo <code>/actuator/health</code>, <code>/actuator/health/**</code> y <code>/error</code> son públicos.</p>
                   <table>
                       <thead>
                           <tr>
@@ -246,14 +255,54 @@ jobs:
                               <td>Puerto del servicio</td>
                           </tr>
                           <tr>
+                              <td><code>APP_LOGGING</code></td>
+                              <td>info</td>
+                              <td>Nivel de logging</td>
+                          </tr>
+                          <tr>
+                              <td><code>APP_SWAGGER_ENABLED</code></td>
+                              <td>false</td>
+                              <td>Habilita <code>/v3/api-docs</code> y Swagger UI</td>
+                          </tr>
+                          <tr>
                               <td><code>APP_SWAGGER_USERNAME</code></td>
-                              <td>tesoreria</td>
-                              <td>Usuario Swagger UI</td>
+                              <td>vacío</td>
+                              <td>Sin uso (Swagger ya no usa HTTP Basic)</td>
                           </tr>
                           <tr>
                               <td><code>APP_SWAGGER_PASSWORD</code></td>
-                              <td>tesoreria</td>
-                              <td>Contraseña Swagger UI</td>
+                              <td>vacío</td>
+                              <td>Sin uso (Swagger ya no usa HTTP Basic)</td>
+                          </tr>
+                          <tr>
+                              <td><code>APP_SECURITY_ENABLED</code></td>
+                              <td>true</td>
+                              <td>Activa <code>app.security.enabled</code> (JWT y permisos)</td>
+                          </tr>
+                          <tr>
+                              <td><code>APP_SECURITY_JWK_SET_URI</code></td>
+                              <td>http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks</td>
+                              <td>JWKS para validar JWT</td>
+                          </tr>
+                          <tr>
+                              <td><code>APP_SECURITY_ISSUER</code></td>
+                              <td>tesoreria-core</td>
+                              <td>Emisor esperado del JWT</td>
+                          </tr>
+                          <tr>
+                              <td><code>APP_SECURITY_AUDIENCES</code></td>
+                              <td>tesoreria,tesoreria-aura-service</td>
+                              <td>Audiencias aceptadas (separadas por coma)</td>
+                          </tr>
+                          <tr>
+                              <td><code>APP_CORE_BASE_URL</code></td>
+                              <td>http://tesoreria-core-service:8092/api/tesoreria/core</td>
+                              <td>Base de tesoreria-core (<code>app.core.base-url</code>)</td>
+                          </tr>
+                          <tr>
+                              <td><code>APP_SERVICE_CLIENT_ID</code> / <code>APP_SERVICE_CLIENT_SECRET</code></td>
+                              <td>vacío</td>
+                              <td>Credenciales client credentials para JWT de servicio</td>
                           </tr>
                           <tr>
                               <td><code>APP_AURA_SCHEDULER_CRON</code></td>
