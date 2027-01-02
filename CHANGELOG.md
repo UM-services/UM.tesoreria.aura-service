@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0] - 2027-01-02
+
+### feat
+- Autenticación JWT Bearer en `JwtAuthenticationFilter` (configurada por `SecurityConfiguration`): valida firma vía JWKS de tesoreria-core (`app.security.jwk-set-uri`), emisor (`app.security.issuer`) y audiencia (`app.security.audiences`); las únicas rutas públicas son `/actuator/health`, `/actuator/health/**` y `/error`, el resto responde `401 Unauthorized` con JSON cuando falta o es inválido el token
+- Autorización por permisos efectivos: `@RequierePermiso("aura.checkout.generar")` en `CheckoutController`, resuelto por `PermisoInterceptor` y `PermisoEvaluator` (`GET /permisoEfectivo/usuario/{userId}` en tesoreria-core con cache de 60 s); los tokens con `ROLE_SERVICE` quedan habilitados por defecto (`permitirServicio = true`)
+- Propagación de identidad en llamadas OpenFeign con `FeignAuthorizationConfig`: reenvía el header `Authorization` del request HTTP o, sin request (schedulers/jobs), obtiene un JWT de servicio con `ServiceTokenClient` (`POST /auth/service-token` con client credentials, cache por audiencia); destinos externos sin audiencia registrada no reciben token
+- `PermissiveSecurityConfig` reemplaza la cadena de Spring Security por defecto (CSRF, HTTP Basic, form login y logout deshabilitados; la autenticación la resuelve el filtro JWT), con `UserDetailsService` vacío
+
+### changed
+- Eliminado `SwaggerSecurityConfig`: Swagger UI ya no usa HTTP Basic ni usuarios en memoria
+- `bootstrap.yml`: logging configurable con `APP_LOGGING` (default `info` en lugar de `DEBUG`); `APP_SWAGGER_USERNAME`/`APP_SWAGGER_PASSWORD` quedan vacíos y sin uso; Actuator expone solo `health,info` con probes habilitados y `show-details: never`; springdoc (`/v3/api-docs`, Swagger UI) deshabilitado por defecto y habilitable con `APP_SWAGGER_ENABLED=true`
+- `CheckoutController`: requiere permiso `aura.checkout.generar`
+- Dependencia `org.springframework.security:spring-security-oauth2-jose` añadida para validar JWT
+- Tests: `src/test/resources/application.yml` deshabilita `app.security.enabled` para el contexto de pruebas
+
+### docs
+- README, diagramas Mermaid y `generate-docs.yml` sincronizados con la versión 0.3.0; nuevo diagrama de flujo de autenticación/autorización y contexto del sistema actualizado con seguridad JWT, JWKS y token de servicio
+
 ## [0.2.3] - 2026-12-28
 
 ### ci

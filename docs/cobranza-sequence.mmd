@@ -7,6 +7,8 @@ sequenceDiagram
     participant Svc as CobranzasService
     participant UC as PollCobranzasUseCaseImpl
     participant CoreAdapter as AuraCoreConvenioAdapter
+    participant FeignAuth as FeignAuthorizationConfig
+    participant ServiceToken as ServiceTokenClient
     participant Core as tesoreria-core-service
     participant CobAdapter as AuraCobranzasAdapter
     participant TokenSvc as AuraTokenService
@@ -21,7 +23,14 @@ sequenceDiagram
 
     UC->>CoreAdapter: findActiveConvenios()
     activate CoreAdapter
-    CoreAdapter->>Core: GET /api/tesoreria/core/aura/convenio/active
+    CoreAdapter->>FeignAuth: Interceptor de llamada Feign (sin request HTTP)
+    FeignAuth->>ServiceToken: tokenFor(tesoreria-core-service)
+    activate ServiceToken
+    ServiceToken->>Core: POST /auth/service-token (client credentials)
+    Core-->>ServiceToken: JWT de servicio (cache por audiencia)
+    ServiceToken-->>FeignAuth: token
+    deactivate ServiceToken
+    FeignAuth->>Core: GET /api/tesoreria/core/aura/convenio/active (Bearer servicio)
     Core-->>CoreAdapter: convenios activos (DTOs)
     CoreAdapter-->>UC: lista de AuraConvenio
     deactivate CoreAdapter

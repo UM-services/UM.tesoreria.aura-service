@@ -4,7 +4,11 @@ title: "Secuencia - Generacion de Checkout Link"
 sequenceDiagram
     autonumber
     actor Client as Cliente HTTP
+    participant Filter as JwtAuthenticationFilter
     participant Ctrl as CheckoutController
+    participant Interceptor as PermisoInterceptor
+    participant Eval as PermisoEvaluator
+    participant CoreAuth as tesoreria-core-service
     participant Mapper as CheckoutDtoMapper
     participant Svc as CheckoutService
     participant UC as GenerateCheckoutLinkUseCaseImpl
@@ -14,7 +18,25 @@ sequenceDiagram
     participant CheckoutFeign as AuraCheckoutFeignClient
     participant Aura as Aura GIRE API
 
-    Client->>Ctrl: POST /checkout/generate (GenerateCheckoutRequest)
+    Client->>Filter: POST /checkout/generate (Bearer JWT)
+    activate Filter
+    Filter->>Filter: Valida JWT (firma JWKS, issuer, audiencia)
+    Filter->>Interceptor: Request autenticado
+    activate Interceptor
+    alt Token con ROLE_SERVICE
+        Interceptor-->>Ctrl: Autorizado por permitirServicio
+    else Usuario con JWT
+        Interceptor->>Eval: puede(userId, token, "aura.checkout.generar")
+        activate Eval
+        Eval->>CoreAuth: GET /permisoEfectivo/usuario/{userId}
+        CoreAuth-->>Eval: permisos (cache 60 s)
+        Eval-->>Interceptor: autorizado
+        deactivate Eval
+        Interceptor-->>Ctrl: preHandle OK
+    end
+    deactivate Interceptor
+    deactivate Filter
+
     activate Ctrl
     Ctrl->>Mapper: toDomain(request)
     Mapper-->>Ctrl: CheckoutLink (domain)

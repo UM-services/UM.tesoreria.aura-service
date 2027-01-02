@@ -3,21 +3,22 @@ title: "Contexto del Sistema - UM Tesoreria Aura Service"
 ---
 flowchart TD
     subgraph Boundary["UM Tesoreria Aura Service"]
-        AURA_SVC["tesoreria-aura-service<br/>Spring Boot 4.2.0 / Java 25<br/>Puerto 8098"]
+        AURA_SVC["tesoreria-aura-service<br/>Spring Boot 4.2.0 / Java 25<br/>Puerto 8098<br/>JWT Bearer + @RequierePermiso"]
         SCHED["AuraCobranzasScheduled<br/>Polling online cada 15 min<br/>Polling nightly 02:00"]
+        SEC["SecurityConfiguration / JwtAuthenticationFilter<br/>PermisoInterceptor / ServiceTokenClient"]
     end
 
     subgraph External_Systems["Sistemas Externos"]
         AURA_GIRE["Aura GIRE API<br/>services-dev.api.gire.com<br/>Checkout links y cobranzas"]
-        CORE["tesoreria-core-service<br/>Convenios Aura activos"]
+        CORE["tesoreria-core-service<br/>Convenios Aura activos<br/>JWKS, permisoEfectivo y service-token"]
         CONSUL["Consul<br/>Service Discovery<br/>Puerto 8500"]
         KAFKA["Apache Kafka<br/>Message Broker<br/>Puerto 9092"]
     end
 
     subgraph Consumers["Consumidores"]
-        CLIENT["Cliente HTTP<br/>Frontend / Otros microservicios"]
-        SWAGGER["Swagger UI<br/>HTTP Basic Auth"]
-        ACTUATOR["Spring Actuator<br/>health, scheduledtasks, env"]
+        CLIENT["Cliente HTTP<br/>Frontend / Otros microservicios<br/>Bearer JWT"]
+        SWAGGER["Swagger UI<br/>Deshabilitado por defecto<br/>APP_SWAGGER_ENABLED"]
+        ACTUATOR["Spring Actuator<br/>health con probes, info"]
     end
 
     subgraph CI_CD["CI/CD"]
@@ -25,15 +26,18 @@ flowchart TD
         DOCKER["Docker Registry<br/>Imagen runtime-only JRE 25 Alpine"]
     end
 
-    CLIENT -->|"POST /api/tesoreria/aura/checkout/generate"| AURA_SVC
-    CLIENT -->|"POST /api/tesoreria/aura/checkout/generate-bulk"| AURA_SVC
-    CLIENT -->|"GET /api/tesoreria/aura/hello/"| AURA_SVC
-    SWAGGER -->|"/swagger-ui.html"| AURA_SVC
-    ACTUATOR -->|"/actuator/*"| AURA_SVC
+    CLIENT -->|"POST /api/tesoreria/aura/checkout/generate (JWT)"| AURA_SVC
+    CLIENT -->|"POST /api/tesoreria/aura/checkout/generate-bulk (JWT)"| AURA_SVC
+    CLIENT -->|"GET /api/tesoreria/aura/hello/ (JWT)"| AURA_SVC
+    CLIENT -.->|"GET /actuator/health (público)"| ACTUATOR
+    SWAGGER -.->|"/swagger-ui.html (opcional, JWT)"| AURA_SVC
+    ACTUATOR -->|"/actuator/health, /actuator/info"| AURA_SVC
 
+    AURA_SVC --> SEC
     SCHED -->|"dispara polling de cobranzas"| AURA_SVC
     AURA_SVC -->|"OAuth2 + REST (OpenFeign) checkout y cobranzas"| AURA_GIRE
     AURA_SVC -->|"GET /api/tesoreria/core/aura/convenio/active"| CORE
+    SEC -->|"JWKS, permisoEfectivo, auth/service-token"| CORE
     AURA_SVC -->|"Registro y descubrimiento"| CONSUL
     AURA_SVC -->|"Productor AuraPaymentProcessedEvent"| KAFKA
 

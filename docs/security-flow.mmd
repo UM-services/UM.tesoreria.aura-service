@@ -1,0 +1,53 @@
+---
+title: "Secuencia - Autenticacion JWT, Permisos y Token de Servicio"
+---
+sequenceDiagram
+    autonumber
+    actor Client as Cliente HTTP
+    participant Filter as JwtAuthenticationFilter
+    participant Decoder as JwtDecoder JWKS
+    participant Ctrl as CheckoutController
+    participant Interceptor as PermisoInterceptor
+    participant Eval as PermisoEvaluator
+    participant Core as tesoreria-core-service
+    participant FeignAuth as FeignAuthorizationConfig
+    participant TokenClient as ServiceTokenClient
+    participant Target as Servicio destino Feign
+
+    Client->>Filter: POST /checkout/generate (Authorization: Bearer JWT)
+    alt Ruta publica (/actuator/health, /error)
+        Filter-->>Client: Continua sin autenticacion
+    else Token ausente o invalido
+        Filter-->>Client: 401 Unauthorized (JSON)
+    else JWT valido
+        Filter->>Decoder: decode(token)
+        Decoder->>Core: Obtiene JWKS
+        Core-->>Decoder: Claves publicas
+        Decoder-->>Filter: Jwt valido (issuer, audiencia, roles/authorities)
+        Filter->>Ctrl: Request autenticado (atributo jwt.token)
+        Ctrl->>Interceptor: preHandle @RequierePermiso("aura.checkout.generar")
+        alt ROLE_SERVICE y permitirServicio=true
+            Interceptor-->>Ctrl: Autorizado
+        else Usuario
+            Interceptor->>Eval: puede(userId, token, "aura.checkout.generar")
+            Eval->>Core: GET /permisoEfectivo/usuario/{userId} (cache 60 s)
+            Core-->>Eval: permisos
+            alt Permiso presente
+                Eval-->>Interceptor: true
+                Interceptor-->>Ctrl: Autorizado
+            else Permiso ausente o error de core
+                Interceptor-->>Client: 403 Forbidden
+            end
+        end
+    end
+
+    Note over FeignAuth,Target: Llamadas Feign salientes
+    alt Request HTTP con header Authorization
+        FeignAuth->>Target: Propaga Authorization del usuario
+    else Scheduler o request sin header
+        FeignAuth->>TokenClient: tokenFor(nombre del servicio destino)
+        TokenClient->>Core: POST /auth/service-token (client credentials)
+        Core-->>TokenClient: JWT de servicio (cache por audiencia)
+        TokenClient-->>FeignAuth: token
+        FeignAuth->>Target: Authorization: Bearer token de servicio
+    end

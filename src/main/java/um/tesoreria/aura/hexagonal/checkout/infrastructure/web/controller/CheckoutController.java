@@ -1,5 +1,6 @@
 package um.tesoreria.aura.hexagonal.checkout.infrastructure.web.controller;
 
+import um.tesoreria.aura.configuration.security.RequierePermiso;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,7 @@ import um.tesoreria.aura.hexagonal.checkout.infrastructure.web.mapper.CheckoutDt
 import java.util.List;
 import java.util.stream.Collectors;
 
+@RequierePermiso("aura.checkout.generar")
 @RestController
 @RequestMapping("/api/tesoreria/aura/checkout")
 @Slf4j
